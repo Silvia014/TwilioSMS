@@ -1,26 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
-import { Temporal } from '@js-temporal/polyfill';
-
-const phone = /^\+[1-9]\d{7,14}$/;
-const repeatUnits = ['days', 'weeks', 'months'];
-const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-
-function nextOccurrence(job, now) {
-  const start = Temporal.PlainDateTime.from(job.repeat_start);
-  let occurrence = job.occurrence;
-  let due;
-  do {
-    occurrence += 1;
-    const local = start.add({ [job.repeat_unit]: job.repeat_every * occurrence });
-    due = local.toZonedDateTime(job.zone, { disambiguation: 'compatible' }).epochMilliseconds;
-  } while (due <= now);
-  return { due, occurrence };
-}
+import { nextOccurrence, validateSchedule } from './schedule-rules.js';
 
 export function mountSchedules(app, placeCall, config = process.env, { demo = false } = {}) {
-  const { APP_PASSWORD, CALLBACK_PHONE_NUMBER, TWILIO_PHONE_NUMBER, DATABASE_PATH = 'calls.sqlite' } = config;
+  const { APP_PASSWORD, DATABASE_PATH = 'calls.sqlite' } = config;
   if (!APP_PASSWORD) {
     app.get('/', (_request, response) => response.status(503).send('Set APP_PASSWORD to open the scheduler.'));
     return;
@@ -81,39 +65,10 @@ export function mountSchedules(app, placeCall, config = process.env, { demo = fa
   router.get('/api/mode', (_request, response) => response.json({ demo }));
   router.get('/api/calls', (_request, response) => response.json(list.all()));
   router.post('/api/calls', express.json({ limit: '8kb' }), (request, response) => {
-    const { recipient, localTime, zone, name = '', purpose = '', repeatUnit = '', repeatEvery } = request.body ?? {};
-    if (typeof recipient !== 'string' || !phone.test(recipient)) {
-      return response.status(400).json({ error: 'Enter the recipient’s number starting with + and the country code, followed by digits only.' });
-    }
-    if (recipient === CALLBACK_PHONE_NUMBER) {
-      return response.status(400).json({ error: 'This is your callback phone. Enter the number you want to ring first.' });
-    }
-    if (recipient === TWILIO_PHONE_NUMBER) {
-      return response.status(400).json({ error: 'This is the Twilio number the app calls from. Enter the number you want to ring first.' });
-    }
-    if (typeof name !== 'string' || name.length > 100 || typeof purpose !== 'string' || purpose.length > 300) {
-      return response.status(400).json({ error: 'Use up to 100 characters for the name and 300 for the purpose.' });
-    }
-    const interval = Number(repeatEvery);
-    if (repeatUnit !== '' && (!repeatUnits.includes(repeatUnit)
-      || !['string', 'number'].includes(typeof repeatEvery)
-      || !Number.isInteger(interval) || interval < 1 || interval > 999)) {
-      return response.status(400).json({ error: 'Choose a repeat interval from 1 to 999 days, weeks, or months.' });
-    }
-    let due;
-    try {
-      if (typeof localTime !== 'string' || !dateTime.test(localTime) || typeof zone !== 'string') throw new RangeError();
-      new Intl.DateTimeFormat('en', { timeZone: zone });
-      due = Temporal.PlainDateTime.from(localTime).toZonedDateTime(zone, { disambiguation: 'reject' }).epochMilliseconds;
-    } catch {
-      return response.status(400).json({ error: 'Choose a valid date, time and time zone. Times repeated or skipped at daylight saving changes are unavailable.' });
-    }
-    if (due <= Date.now()) return response.status(400).json({ error: 'Choose a time in the future.' });
+    const { values, error } = validateSchedule(request.body, config);
+    if (error) return response.status(400).json({ error });
     if (!placeCall) return response.status(503).json({ error: 'Configure Twilio and the public HTTPS URL before scheduling a call.' });
-    const { lastInsertRowid } = insert.run(
-      recipient, due, zone, name.trim(), purpose.trim(),
-      repeatUnit || null, repeatUnit ? interval : null, repeatUnit ? localTime : null, 0,
-    );
+    const { lastInsertRowid } = insert.run(...values);
     return response.status(201).json({ id: lastInsertRowid });
   });
   router.delete('/api/calls/:id', (request, response) => {

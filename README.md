@@ -124,3 +124,26 @@ After deployment, verify that `/health` responds and the scheduler requires
 sign-in. Once paid Voice calling is configured, verify a real scheduled call
 with the local server stopped. The hosted database starts empty unless you
 transfer your schedules.
+
+### Deploy on Cloudflare’s free plan
+
+The Cloudflare version uses the same form and recurrence rules. A Worker
+serves the app and handles Twilio webhooks. D1 stores schedules and a Cron
+Trigger checks once per minute for due calls. Expect minute-level scheduling,
+with possible delays from the hosting platform.
+
+1. Run `npm ci` and sign in with `npx wrangler login`.
+2. Create the database with `npx wrangler d1 create twilio-schedules`. Put the
+   assigned database ID in `wrangler.jsonc`, replacing the placeholder.
+3. Run `npx wrangler d1 migrations apply DB --remote`.
+4. Set the scheduler password with `npx wrangler secret put APP_PASSWORD`.
+5. Run `npx wrangler deploy` and open the resulting HTTPS URL. Sign in as
+   `scheduler` and schedule a demo call a few minutes ahead.
+
+The deployment starts in demo mode and uses a separate set of demo rows in
+D1. Switching to live mode cannot dispatch demo schedules. To enable live
+calls, configure the upgraded Twilio account, voice number and callback,
+set `PUBLIC_BASE_URL` to the Worker’s HTTPS origin, and redeploy with
+`DEMO_MODE` set to `0`. Store account credentials with
+`wrangler secret put`. Existing SQLite schedules are local and would need
+to be recreated or migrated.

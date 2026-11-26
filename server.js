@@ -1,7 +1,7 @@
 import express from 'express';
 import { createOutboundCaller } from './outbound.js';
 import { mountSchedules } from './schedules.js';
-import { dialResult, voiceWebhook } from './voice.js';
+import { voiceWebhook } from './voice.js';
 
 const app = express();
 const host = process.env.HOST ?? '127.0.0.1';
@@ -15,7 +15,7 @@ app.get('/health', (_request, response) => {
 
 const parseTwilioForm = express.urlencoded({ extended: false });
 app.post('/twilio/voice', parseTwilioForm, voiceWebhook);
-app.post('/twilio/voice/result', parseTwilioForm, dialResult);
+app.post('/twilio/voice/result', parseTwilioForm, voiceWebhook);
 
 const demo = process.env.DEMO_MODE === '1';
 const placeCall = demo ? async () => ({ sid: null }) : createOutboundCaller();
