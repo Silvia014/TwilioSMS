@@ -33,7 +33,9 @@ async function webhook(request, url, env) {
 
 async function handle(request, env) {
   const url = new URL(request.url);
-  if (url.protocol === 'http:' && url.hostname.endsWith('.workers.dev')) {
+  const insecure = url.protocol === 'http:' || request.headers.get('X-Forwarded-Proto') === 'http'
+    || request.headers.get('CF-Visitor') === '{"scheme":"http"}';
+  if (insecure && url.hostname.endsWith('.workers.dev')) {
     url.protocol = 'https:';
     return Response.redirect(url.href, 308);
   }
