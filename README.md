@@ -2,7 +2,7 @@
 
 Schedule a phone call from a dedicated Twilio number. The app calls the recipient first, then rings your mobile and connects you when you answer. The recipient just picks up. Their caller ID is the Twilio number, and your mobile number stays private.
 
-This README describes the proposed first version of the app.
+The scheduler and manual call command run locally. Live calling requires a configured Twilio account and an HTTPS endpoint.
 
 ## How it works
 
@@ -10,7 +10,7 @@ This README describes the proposed first version of the app.
 2. At the scheduled time, a background worker asks Twilio to call the recipient from the app’s voice-enabled number.
 3. Twilio checks whether a person or voicemail answered. If it detects a person, it plays “Please hold while I connect your call” and dials the mobile number configured for the app.
 4. When you answer, Twilio bridges the two calls. If the recipient is busy or doesn’t answer, or if detection reports voicemail or an unknown result, the app skips the call to your mobile.
-5. If your mobile times out, the recipient hears a short message before the call ends. Twilio’s call status callbacks update the schedule entry.
+5. If your mobile times out, the recipient hears a short message before the call ends. The schedule entry shows whether Twilio accepted the call request. Check Twilio’s call logs for the final phone outcome.
 
 Voicemail detection adds a few seconds and can misclassify an answer. If your own voicemail picks up, Twilio can treat it as an answer too. Test the mobile ring timeout against your voicemail pickup time. [Twilio answering machine detection](https://www.twilio.com/docs/voice/answering-machine-detection) · [Twilio call bridging](https://www.twilio.com/docs/voice/twiml/dial)
 
@@ -34,7 +34,7 @@ Voicemail detection adds a few seconds and can misclassify an answer. If your ow
 4. Use an HTTPS tunnel to test with two phones. Verify the scheduled time, caller ID, live conversation, voicemail, no-answer outcomes, and status updates.
 5. Deploy the server and worker to an always-on host with persistent storage. If a call request times out after it may have reached Twilio, reconcile it before retrying to avoid a duplicate call.
 
-The first version assumes one user, one configured mobile number, and one-time schedules.
+The app assumes one user and one configured mobile callback number.
 
 ## Run the starter locally
 
@@ -45,11 +45,20 @@ npm ci
 npm start
 ```
 
-Open http://127.0.0.1:3000/ for the starter page or
-http://127.0.0.1:3000/health for a JSON health check. Use `npm run dev`
-to restart automatically when source files change.
+Set `APP_PASSWORD` to a strong password in `.env`, then open
+http://127.0.0.1:3000/ and sign in as `scheduler` with that password.
+The JSON health check at http://127.0.0.1:3000/health works regardless of
+Twilio configuration. Use `npm run dev` to restart on source changes.
 
-The starter serves both routes without Twilio credentials.
+Once Twilio and the public HTTPS URL are configured, enter the recipient’s
+number, date, time and time zone, then select **Schedule call**. You can
+cancel a call before dispatch. The scheduler checks for due calls every
+second while the process is running. A call that becomes more than five
+minutes overdue expires. If dispatch is interrupted or unconfirmed, check
+Twilio’s call logs before scheduling a replacement.
+
+Keep the SQLite database on persistent storage when deploying. Set
+`DATABASE_PATH` if the host uses a dedicated storage directory.
 
 ## Test the call bridge
 
@@ -70,4 +79,48 @@ answer or have permission to call.
 
 The test command uses the account auth token for both API authentication and
 webhook signature validation. Keep the server and tunnel running throughout
-the test. Scheduled calls and the scheduling form are still planned.
+the test.
+
+## Try the scheduler without making a call
+
+With `APP_PASSWORD` set in `.env`, run `npm run demo` and open
+http://127.0.0.1:3001/. Sign in as `scheduler`. Enter a test recipient and
+choose a time a minute or two ahead. The call changes from **Scheduled** to
+**Simulated call completed** when it comes due.
+
+Demo calls use a separate, in-memory queue that clears when the demo stops.
+The demo worker never sends a call request to Twilio.
+
+## Keep production scheduling running
+
+For local scheduling, keep the app process running and your Mac awake. For
+real calls, keep the HTTPS tunnel running too. For unattended use, run the
+app on an always-on host with automatic restarts, persistent disk for SQLite
+and a stable public HTTPS URL. Use that URL as `PUBLIC_BASE_URL`.
+
+## Repeat a call
+
+Enter an optional name and purpose for your own reference. Twilio receives
+neither field. Choose the first date, time and time zone, then use **Repeat**
+to set an interval in days, weeks or months. **Stop repeating** cancels the
+next occurrence and ends the series.
+
+Repeats use the first call’s local hour. A monthly series uses the original
+day of the month, or the last day when a month is shorter. If a repeat falls
+in a daylight-saving gap it moves forward by the gap. For a repeated hour,
+it uses the earlier instance. After downtime, the scheduler skips missed
+dates instead of calling repeatedly to catch up.
+
+### Deploy to Render
+
+Import this repository as a Blueprint. It creates a single paid web service
+in Frankfurt with a 1 GB persistent disk for the SQLite database. Enter
+`APP_PASSWORD`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
+`TWILIO_PHONE_NUMBER`, and `CALLBACK_PHONE_NUMBER` in Render’s environment
+settings. Render supplies the public HTTPS URL through `RENDER_EXTERNAL_URL`.
+Set `PUBLIC_BASE_URL` explicitly if you want Twilio to use a custom domain.
+
+After deployment, verify that `/health` responds and the scheduler requires
+sign-in. Once paid Voice calling is configured, verify a real scheduled call
+with the local server stopped. The hosted database starts empty unless you
+transfer your schedules.

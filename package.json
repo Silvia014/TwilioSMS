@@ -9,9 +9,11 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --watch --env-file-if-exists=.env server.js",
-    "call:test": "node --env-file-if-exists=.env call.js"
+    "call:test": "node --env-file-if-exists=.env call.js",
+    "demo": "DEMO_MODE=1 PORT=3001 node --env-file-if-exists=.env server.js"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
     "express": "^5.3.0",
     "twilio": "^6.3.1"
   }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scheduled Call Bridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/scheduler.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Schedule a call</h1>
+      <p id="demo-mode" hidden>Demo mode. Calls are simulated and no phone will ring.</p>
+      <p id="live-mode" hidden>We’ll call the recipient first. When they pick up, your phone rings.</p>
+    </header>
+    <div class="workspace">
+      <form id="schedule">
+        <label>Recipient number
+          <input name="recipient" type="tel" autocomplete="tel" placeholder="+44…" required>
+        </label>
+        <label>Name <small>Optional</small>
+          <input name="name" type="text" maxlength="100">
+        </label>
+        <label>Purpose <small>Optional · only visible here</small>
+          <textarea name="purpose" rows="2" maxlength="300"></textarea>
+        </label>
+        <label>Date and time
+          <input name="localTime" type="datetime-local" required>
+        </label>
+        <label>Time zone
+          <select name="zone" required></select>
+        </label>
+        <div class="repeat-fields">
+          <label>Repeat
+            <select name="repeatUnit">
+              <option value="">Never</option>
+              <option value="days">Daily interval</option>
+              <option value="weeks">Weekly interval</option>
+              <option value="months">Monthly interval</option>
+            </select>
+          </label>
+          <label id="repeat-interval" hidden>
+            <span id="repeat-label">Repeat every</span>
+            <input name="repeatEvery" type="number" min="1" max="999" step="1" value="1" required disabled>
+          </label>
+        </div>
+        <button>Schedule call</button>
+        <p id="feedback" role="status"></p>
+      </form>
+      <section aria-labelledby="calls-title">
+        <h2 id="calls-title">Your calls</h2>
+        <ul id="calls"></ul>
+        <p id="history-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

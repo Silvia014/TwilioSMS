@@ -1,7 +1,7 @@
 import twilio from 'twilio';
 
 export function voiceWebhook(request, response) {
-  const { PUBLIC_BASE_URL, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, CALLBACK_PHONE_NUMBER } = process.env;
+  const { PUBLIC_BASE_URL = process.env.RENDER_EXTERNAL_URL, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, CALLBACK_PHONE_NUMBER } = process.env;
   if (!PUBLIC_BASE_URL || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER || !CALLBACK_PHONE_NUMBER) {
     return response.sendStatus(503);
   }
@@ -26,7 +26,7 @@ export function voiceWebhook(request, response) {
 }
 
 export function dialResult(request, response) {
-  const { PUBLIC_BASE_URL, TWILIO_AUTH_TOKEN } = process.env;
+  const { PUBLIC_BASE_URL = process.env.RENDER_EXTERNAL_URL, TWILIO_AUTH_TOKEN } = process.env;
   if (!PUBLIC_BASE_URL || !TWILIO_AUTH_TOKEN) {
     return response.sendStatus(503);
   }
