@@ -1,0 +1,18 @@
+{
+  "name": "twilio-scheduled-calls",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
+    "call:test": "node --env-file-if-exists=.env call.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "twilio": "^6.3.1"
+  }
+}
