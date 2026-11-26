@@ -33,6 +33,10 @@ async function webhook(request, url, env) {
 
 async function handle(request, env) {
   const url = new URL(request.url);
+  if (url.protocol === 'http:' && url.hostname.endsWith('.workers.dev')) {
+    url.protocol = 'https:';
+    return Response.redirect(url.href, 308);
+  }
   const { pathname } = url;
   if (request.method === 'GET' && pathname === '/health') return json({ status: 'ok' });
   if (request.method === 'POST' && ['/twilio/voice', '/twilio/voice/result'].includes(pathname)) {
