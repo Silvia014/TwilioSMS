@@ -65,9 +65,9 @@ Keep the SQLite database on persistent storage when deploying. Set
 The local starter now supports an immediate test call. Use two phones you can
 answer or have permission to call.
 
-1. Copy `.env.example` to `.env`. Fill in the account SID, auth token, dedicated
-   Twilio Voice number, and the mobile number that should ring second. Use
-   international format for both numbers. Keep `.env` private.
+1. Create a local `.env` file. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
+   `TWILIO_PHONE_NUMBER`, and `CALLBACK_PHONE_NUMBER`. Use international format
+   for both numbers. Keep `.env` private.
 2. Start the server with `npm start` and expose port 3000 through an HTTPS tunnel.
    Set `PUBLIC_BASE_URL` to the tunnel’s HTTPS origin and restart the server.
 3. Run `npm run call:test -- +12025550103` with the actual recipient number in
