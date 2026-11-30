@@ -70,8 +70,8 @@ answer or have permission to call.
    for both numbers. Keep `.env` private.
 2. Start the server with `npm start` and expose port 3000 through an HTTPS tunnel.
    Set `PUBLIC_BASE_URL` to the tunnel’s HTTPS origin and restart the server.
-3. Run `npm run call:test -- +12025550103` with the actual recipient number in
-   place of the example. This places a real outbound call.
+3. Run `npm run call:test -- "$RECIPIENT_NUMBER"` after setting
+   `RECIPIENT_NUMBER` to the authorised recipient’s number in international format. This places a real outbound call.
 4. Answer the recipient phone, wait for the hold message, then answer your
    mobile. Verify two-way audio and that the dedicated number appears on the
    recipient’s caller ID. Repeat with the recipient going to voicemail and
